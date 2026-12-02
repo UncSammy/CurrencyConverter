@@ -1,6 +1,10 @@
 
 package com.example.currencyconverter;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -9,22 +13,40 @@ public class CurrencyModel {
     private final List<CurrencyInfo> currencies;
 
     public CurrencyModel() {
-
         currencies = new ArrayList<>();
+        loadCurrencies();
+    }
 
-        // Add available currencies
-        currencies.add(new CurrencyInfo("USD", "US Dollar", 1.0));
-        currencies.add(new CurrencyInfo("EUR", "Euro", 1.08));
-        currencies.add(new CurrencyInfo("GBP", "British Pound", 1.27));
-        currencies.add(new CurrencyInfo("SEK", "Swedish Krona", 0.095));
-        currencies.add(new CurrencyInfo("JPY", "Japanese Yen", 0.0067));
-        currencies.add(new CurrencyInfo("CAD", "Canadian Dollar", 0.72));
-        currencies.add(new CurrencyInfo("CHF", "Swiss Franc", 1.12));
+    // Load currencies from MariaDB
+    private void loadCurrencies() {
+
+        String sql = "SELECT abbreviation, name, conversion_rate FROM currencies";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet resultSet = statement.executeQuery()) {
+
+            while (resultSet.next()) {
+
+                String abbreviation = resultSet.getString("abbreviation");
+                String name = resultSet.getString("name");
+                double conversionRate = resultSet.getDouble("conversion_rate");
+
+                currencies.add(
+                        new CurrencyInfo(abbreviation, name, conversionRate)
+                );
+            }
+
+            System.out.println("Currencies loaded: " + currencies.size());
+
+        } catch (SQLException e) {
+            System.err.println("Could not load currencies: " + e.getMessage());
+        }
     }
 
     // Return all available currencies
     public List<CurrencyInfo> getCurrencies() {
-        return currencies;
+        return new ArrayList<>(currencies);
     }
 
     // Find a currency by its abbreviation

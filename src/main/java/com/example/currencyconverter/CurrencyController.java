@@ -11,23 +11,45 @@ public class CurrencyController {
         model = new CurrencyModel();
     }
 
+    // Get all currencies loaded from the database
     public List<CurrencyInfo> getCurrencies() {
         return model.getCurrencies();
     }
 
+    // Convert an amount from one currency to another
     public double convert(double amount, String fromCurrency, String toCurrency) {
 
-        if (amount <= 0 || !Double.isFinite(amount)) {
-            throw new IllegalArgumentException("Enter a valid positive amount.");
+        if (!Double.isFinite(amount) || amount <= 0) {
+            throw new IllegalArgumentException(
+                    "Enter a valid positive amount."
+            );
+        }
+
+        if (fromCurrency == null || toCurrency == null) {
+            throw new IllegalArgumentException(
+                    "Please select both currencies."
+            );
         }
 
         CurrencyInfo from = model.getCurrency(fromCurrency);
         CurrencyInfo to = model.getCurrency(toCurrency);
 
         if (from == null || to == null) {
-            throw new IllegalArgumentException("Please select valid currencies.");
+            throw new IllegalArgumentException(
+                    "Please select valid currencies."
+            );
         }
 
-        return amount * from.getRateToUSD() / to.getRateToUSD();
+        double result = amount
+                * from.getRateToUSD()
+                / to.getRateToUSD();
+
+        if (!Double.isFinite(result)) {
+            throw new IllegalArgumentException(
+                    "Conversion result is invalid."
+            );
+        }
+
+        return result;
     }
 }

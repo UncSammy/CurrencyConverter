@@ -8,6 +8,8 @@ import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
 
+import java.util.Locale;
+
 public class CurrencyConverterView extends Application {
 
     private final CurrencyController controller = new CurrencyController();
@@ -38,9 +40,19 @@ public class CurrencyConverterView extends Application {
 
         Button convertButton = new Button("Convert");
 
-        Label messageLabel = new Label("Select currencies and enter an amount.");
+        Label messageLabel = new Label(
+                "Select currencies and enter an amount."
+        );
+
+        if (controller.getCurrencies().isEmpty()) {
+            messageLabel.setText(
+                    "No currencies found. Check your database connection."
+            );
+            convertButton.setDisable(true);
+        }
 
         convertButton.setOnAction(event -> {
+
             try {
                 double amount = Double.parseDouble(
                         amountField.getText().trim().replace(",", ".")
@@ -48,7 +60,10 @@ public class CurrencyConverterView extends Application {
 
                 if (fromCurrency.getValue() == null ||
                         toCurrency.getValue() == null) {
-                    throw new IllegalArgumentException("Please select both currencies.");
+
+                    throw new IllegalArgumentException(
+                            "Please select both currencies."
+                    );
                 }
 
                 double result = controller.convert(
@@ -57,40 +72,54 @@ public class CurrencyConverterView extends Application {
                         toCurrency.getValue().getAbbreviation()
                 );
 
-                resultField.setText(String.format("%.2f", result));
+                resultField.setText(
+                        String.format(Locale.US, "%.2f", result)
+                );
+
                 messageLabel.setText("Conversion successful!");
 
             } catch (NumberFormatException e) {
-                messageLabel.setText("Please enter a valid number.");
+
+                messageLabel.setText(
+                        "Please enter a valid number."
+                );
                 resultField.clear();
 
             } catch (IllegalArgumentException e) {
+
                 messageLabel.setText(e.getMessage());
                 resultField.clear();
             }
         });
 
         GridPane grid = new GridPane();
-        grid.setPadding(new Insets(20));
+
+        grid.setPadding(new Insets(25));
         grid.setHgap(12);
-        grid.setVgap(12);
+        grid.setVgap(15);
 
         grid.add(title, 0, 0, 2, 1);
+
         grid.add(amountLabel, 0, 1);
         grid.add(amountField, 1, 1);
+
         grid.add(fromLabel, 0, 2);
         grid.add(fromCurrency, 1, 2);
+
         grid.add(toLabel, 0, 3);
         grid.add(toCurrency, 1, 3);
+
         grid.add(resultLabel, 0, 4);
         grid.add(resultField, 1, 4);
+
         grid.add(convertButton, 1, 5);
         grid.add(messageLabel, 0, 6, 2, 1);
 
-        Scene scene = new Scene(grid, 420, 330);
+        Scene scene = new Scene(grid, 450, 350);
 
         stage.setTitle("Currency Converter");
         stage.setScene(scene);
+        stage.setResizable(false);
         stage.show();
     }
 }
