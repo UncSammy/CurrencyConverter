@@ -1,5 +1,4 @@
-
-package com.example.currencyconverter;
+package com.example.currencyconverter.datasource;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -12,10 +11,15 @@ public class DatabaseConnection {
 
     private static final String USER = "appuser";
 
-    // Vaihda tähän database.sql-tiedostossa määrittämäsi appuser-salasana.
-    private static final String PASSWORD = "CurrencyApp2026!";
+    private static final String PASSWORD =
+            System.getenv("DB_PASSWORD");
 
     public static Connection getConnection() throws SQLException {
+
+        if (PASSWORD == null || PASSWORD.isBlank()) {
+            throw new SQLException("Database password is not configured.");
+        }
+
         return DriverManager.getConnection(URL, USER, PASSWORD);
     }
 

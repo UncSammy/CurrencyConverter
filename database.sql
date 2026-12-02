@@ -32,7 +32,7 @@ DROP USER IF EXISTS 'appuser'@'localhost';
 
 -- 6. Create appuser
 CREATE USER 'appuser'@'localhost'
-IDENTIFIED BY 'CurrencyApp2026!';
+IDENTIFIED BY 'CHANGE_ME';
 
 -- 7. Grant only the privileges needed by the application
 GRANT SELECT ON currency_converter.*

@@ -1,6 +1,7 @@
 
 package com.example.currencyconverter;
 
+import com.example.currencyconverter.datasource.DatabaseConnection;
 import javafx.application.Application;
 import javafx.scene.control.Alert;
 import javafx.fxml.FXMLLoader;

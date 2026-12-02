@@ -1,6 +1,9 @@
 
 package com.example.currencyconverter;
 
+import com.example.currencyconverter.datasource.DatabaseConnection;
+import com.example.currencyconverter.entity.CurrencyInfo;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;

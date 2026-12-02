@@ -1,5 +1,5 @@
 
-package com.example.currencyconverter;
+package com.example.currencyconverter.entity;
 
 public class CurrencyInfo {
 
