@@ -1,3 +1,4 @@
+
 package com.example.currencyconverter.view;
 
 import com.example.currencyconverter.controller.CurrencyController;
@@ -97,14 +98,16 @@ public class CurrencyConverterView {
             convertButton.setDisable(currencies.isEmpty());
             messageLabel.setText("");
 
-        } catch (Throwable e) {
+        } catch (Exception e) {
+            e.printStackTrace();
+
             fromCurrencyBox.getItems().clear();
             toCurrencyBox.getItems().clear();
 
             convertButton.setDisable(true);
 
             messageLabel.setText(
-                    "Database connection failed. Please start the database and try again."
+                    "Database connection failed. Check the database."
             );
         }
     }
@@ -113,13 +116,16 @@ public class CurrencyConverterView {
         try {
             double amount = Double.parseDouble(amountField.getText());
 
-            String fromCurrency =
-                    fromCurrencyBox.getValue();
-
-            String toCurrency =
-                    toCurrencyBox.getValue();
+            String fromCurrency = fromCurrencyBox.getValue();
+            String toCurrency = toCurrencyBox.getValue();
 
             double result = controller.convert(
+                    amount,
+                    fromCurrency,
+                    toCurrency
+            );
+
+            controller.saveTransaction(
                     amount,
                     fromCurrency,
                     toCurrency
@@ -129,14 +135,17 @@ public class CurrencyConverterView {
                     String.format("%.2f %s", result, toCurrency)
             );
 
-            messageLabel.setText("");
+            messageLabel.setText("Transaction saved successfully.");
 
         } catch (NumberFormatException e) {
             messageLabel.setText("Please enter a valid amount.");
 
         } catch (Exception e) {
+            e.printStackTrace();
+
             messageLabel.setText(
-                    "Conversion failed. Check the database connection."
+                    "Conversion or transaction saving failed: "
+                            + e.getMessage()
             );
         }
     }
@@ -163,14 +172,10 @@ public class CurrencyConverterView {
 
         saveButton.setOnAction(event -> {
             try {
-                String abbreviation =
-                        abbreviationField.getText();
+                String abbreviation = abbreviationField.getText();
+                String name = nameField.getText();
 
-                String name =
-                        nameField.getText();
-
-                BigDecimal rate =
-                        new BigDecimal(rateField.getText());
+                BigDecimal rate = new BigDecimal(rateField.getText());
 
                 controller.addCurrency(
                         abbreviation,
@@ -179,7 +184,6 @@ public class CurrencyConverterView {
                 );
 
                 statusLabel.setText("Currency added successfully!");
-
                 addStage.close();
 
             } catch (NumberFormatException e) {
@@ -188,8 +192,10 @@ public class CurrencyConverterView {
                 );
 
             } catch (Exception e) {
+                e.printStackTrace();
+
                 statusLabel.setText(
-                        "Could not save currency. Check the details and database."
+                        "Could not save currency: " + e.getMessage()
                 );
             }
         });
@@ -215,8 +221,10 @@ public class CurrencyConverterView {
     public void stop() {
         try {
             JpaUtil.close();
-        } catch (Throwable e) {
-            System.err.println("Could not close JPA: " + e.getMessage());
+        } catch (Exception e) {
+            System.err.println(
+                    "Could not close JPA: " + e.getMessage()
+            );
         }
     }
 }

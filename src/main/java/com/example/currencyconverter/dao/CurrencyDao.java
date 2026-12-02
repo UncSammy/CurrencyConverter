@@ -3,7 +3,6 @@ package com.example.currencyconverter.dao;
 
 import com.example.currencyconverter.datasource.JpaUtil;
 import com.example.currencyconverter.entity.Currency;
-
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 
@@ -12,6 +11,11 @@ import java.util.List;
 public class CurrencyDao {
 
     public double getExchangeRate(String abbreviation) {
+        Currency currency = getCurrency(abbreviation);
+        return currency.getConversionRate().doubleValue();
+    }
+
+    public Currency getCurrency(String abbreviation) {
         try (EntityManager em = JpaUtil.getEntityManagerFactory().createEntityManager()) {
             Currency currency = em.find(Currency.class, abbreviation);
 
@@ -19,7 +23,7 @@ public class CurrencyDao {
                 throw new RuntimeException("Currency not found: " + abbreviation);
             }
 
-            return currency.getConversionRate().doubleValue();
+            return currency;
         }
     }
 
@@ -40,11 +44,13 @@ public class CurrencyDao {
             transaction.begin();
             em.persist(currency);
             transaction.commit();
+
         } catch (RuntimeException e) {
             if (transaction.isActive()) {
                 transaction.rollback();
             }
             throw e;
+
         } finally {
             em.close();
         }
