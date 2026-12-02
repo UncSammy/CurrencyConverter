@@ -1,59 +1,52 @@
 
 package com.example.currencyconverter.dao;
 
-import com.example.currencyconverter.datasource.DatabaseConnection;
+import com.example.currencyconverter.datasource.JpaUtil;
+import com.example.currencyconverter.entity.Currency;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.ArrayList;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityTransaction;
+
 import java.util.List;
 
 public class CurrencyDao {
 
-    public double getExchangeRate(String abbreviation) throws SQLException {
+    public double getExchangeRate(String abbreviation) {
+        try (EntityManager em = JpaUtil.getEntityManagerFactory().createEntityManager()) {
+            Currency currency = em.find(Currency.class, abbreviation);
 
-        String sql = """
-                SELECT conversion_rate
-                FROM currencies
-                WHERE abbreviation = ?
-                """;
-
-        try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-
-            statement.setString(1, abbreviation);
-
-            try (ResultSet resultSet = statement.executeQuery()) {
-                if (resultSet.next()) {
-                    return resultSet.getDouble("conversion_rate");
-                }
-
-                throw new SQLException("Currency not found: " + abbreviation);
+            if (currency == null) {
+                throw new RuntimeException("Currency not found: " + abbreviation);
             }
+
+            return currency.getConversionRate().doubleValue();
         }
     }
 
-    public List<String> getAllCurrencyAbbreviations() throws SQLException {
-
-        String sql = """
-                SELECT abbreviation
-                FROM currencies
-                ORDER BY abbreviation
-                """;
-
-        List<String> currencies = new ArrayList<>();
-
-        try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet resultSet = statement.executeQuery()) {
-
-            while (resultSet.next()) {
-                currencies.add(resultSet.getString("abbreviation"));
-            }
+    public List<String> getAllCurrencyAbbreviations() {
+        try (EntityManager em = JpaUtil.getEntityManagerFactory().createEntityManager()) {
+            return em.createQuery(
+                    "SELECT c.abbreviation FROM Currency c ORDER BY c.abbreviation",
+                    String.class
+            ).getResultList();
         }
+    }
 
-        return currencies;
+    public void addCurrency(Currency currency) {
+        EntityManager em = JpaUtil.getEntityManagerFactory().createEntityManager();
+        EntityTransaction transaction = em.getTransaction();
+
+        try {
+            transaction.begin();
+            em.persist(currency);
+            transaction.commit();
+        } catch (RuntimeException e) {
+            if (transaction.isActive()) {
+                transaction.rollback();
+            }
+            throw e;
+        } finally {
+            em.close();
+        }
     }
 }
