@@ -1,124 +1,222 @@
-
 package com.example.currencyconverter.view;
 
 import com.example.currencyconverter.controller.CurrencyController;
-
-import javafx.application.Application;
+import com.example.currencyconverter.datasource.JpaUtil;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.*;
-import javafx.scene.layout.GridPane;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 
-import java.sql.SQLException;
-import java.util.Locale;
+import java.math.BigDecimal;
+import java.util.List;
 
-public class CurrencyConverterView extends Application {
+public class CurrencyConverterView {
 
-    private CurrencyController controller;
+    private final CurrencyController controller;
 
-    @Override
-    public void start(Stage stage) {
+    private ComboBox<String> fromCurrencyBox;
+    private ComboBox<String> toCurrencyBox;
+    private TextField amountField;
+    private Label resultLabel;
+    private Label messageLabel;
+    private Button convertButton;
 
+    public CurrencyConverterView() {
         controller = new CurrencyController();
+    }
 
-        Label title = new Label("Currency Converter");
-        title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
+    public void start(Stage primaryStage) {
+        primaryStage.setTitle("Currency Converter");
 
-        Label amountLabel = new Label("Amount:");
-        TextField amountField = new TextField();
+        Label titleLabel = new Label("Currency Converter");
+
+        amountField = new TextField();
         amountField.setPromptText("Enter amount");
 
-        Label fromLabel = new Label("From currency:");
-        ComboBox<String> fromCurrency = new ComboBox<>();
-        fromCurrency.setPromptText("Select currency");
+        fromCurrencyBox = new ComboBox<>();
+        toCurrencyBox = new ComboBox<>();
 
-        Label toLabel = new Label("To currency:");
-        ComboBox<String> toCurrency = new ComboBox<>();
-        toCurrency.setPromptText("Select currency");
+        fromCurrencyBox.setPromptText("From currency");
+        toCurrencyBox.setPromptText("To currency");
 
-        Label resultLabel = new Label("Converted amount:");
-        TextField resultField = new TextField();
-        resultField.setEditable(false);
+        convertButton = new Button("Convert");
+        Button addCurrencyButton = new Button("Add Currency");
 
-        Button convertButton = new Button("Convert");
+        resultLabel = new Label("Result will appear here");
+        messageLabel = new Label();
 
-        Label messageLabel = new Label(
-                "Enter an amount and select currencies."
+        convertButton.setOnAction(event -> convertCurrency());
+
+        addCurrencyButton.setOnAction(event ->
+                openAddCurrencyWindow(primaryStage)
         );
 
+        VBox root = new VBox(
+                12,
+                titleLabel,
+                amountField,
+                fromCurrencyBox,
+                toCurrencyBox,
+                convertButton,
+                resultLabel,
+                messageLabel,
+                addCurrencyButton
+        );
+
+        root.setAlignment(Pos.CENTER);
+        root.setPadding(new Insets(25));
+
+        loadCurrencies();
+
+        primaryStage.setScene(new Scene(root, 350, 450));
+        primaryStage.show();
+    }
+
+    private void loadCurrencies() {
         try {
-            var currencies = controller.getCurrencyAbbreviations();
+            List<String> currencies =
+                    controller.getCurrencyAbbreviations();
 
-            fromCurrency.getItems().addAll(currencies);
-            toCurrency.getItems().addAll(currencies);
+            fromCurrencyBox.getItems().setAll(currencies);
+            toCurrencyBox.getItems().setAll(currencies);
 
-            messageLabel.setText("Currencies loaded successfully.");
+            if (!currencies.isEmpty()) {
+                fromCurrencyBox.getSelectionModel().selectFirst();
 
-        } catch (SQLException e) {
-            messageLabel.setText(
-                    "Database error: Could not load currencies."
-            );
+                if (currencies.size() > 1) {
+                    toCurrencyBox.getSelectionModel().select(1);
+                }
+            }
+
+            convertButton.setDisable(currencies.isEmpty());
+            messageLabel.setText("");
+
+        } catch (Throwable e) {
+            fromCurrencyBox.getItems().clear();
+            toCurrencyBox.getItems().clear();
+
             convertButton.setDisable(true);
+
+            messageLabel.setText(
+                    "Database connection failed. Please start the database and try again."
+            );
         }
+    }
 
-        convertButton.setOnAction(event -> {
+    private void convertCurrency() {
+        try {
+            double amount = Double.parseDouble(amountField.getText());
 
+            String fromCurrency =
+                    fromCurrencyBox.getValue();
+
+            String toCurrency =
+                    toCurrencyBox.getValue();
+
+            double result = controller.convert(
+                    amount,
+                    fromCurrency,
+                    toCurrency
+            );
+
+            resultLabel.setText(
+                    String.format("%.2f %s", result, toCurrency)
+            );
+
+            messageLabel.setText("");
+
+        } catch (NumberFormatException e) {
+            messageLabel.setText("Please enter a valid amount.");
+
+        } catch (Exception e) {
+            messageLabel.setText(
+                    "Conversion failed. Check the database connection."
+            );
+        }
+    }
+
+    private void openAddCurrencyWindow(Stage owner) {
+        Stage addStage = new Stage();
+
+        addStage.setTitle("Add New Currency");
+        addStage.initOwner(owner);
+        addStage.initModality(Modality.APPLICATION_MODAL);
+
+        TextField abbreviationField = new TextField();
+        abbreviationField.setPromptText("Abbreviation (e.g. AED)");
+
+        TextField nameField = new TextField();
+        nameField.setPromptText("Currency name");
+
+        TextField rateField = new TextField();
+        rateField.setPromptText("Conversion rate");
+
+        Label statusLabel = new Label();
+
+        Button saveButton = new Button("Save Currency");
+
+        saveButton.setOnAction(event -> {
             try {
-                double amount = Double.parseDouble(
-                        amountField.getText().trim().replace(",", ".")
+                String abbreviation =
+                        abbreviationField.getText();
+
+                String name =
+                        nameField.getText();
+
+                BigDecimal rate =
+                        new BigDecimal(rateField.getText());
+
+                controller.addCurrency(
+                        abbreviation,
+                        name,
+                        rate
                 );
 
-                double result = controller.convert(
-                        amount,
-                        fromCurrency.getValue(),
-                        toCurrency.getValue()
-                );
+                statusLabel.setText("Currency added successfully!");
 
-                resultField.setText(
-                        String.format(Locale.US, "%.2f", result)
-                );
-
-                messageLabel.setText("Conversion successful!");
+                addStage.close();
 
             } catch (NumberFormatException e) {
-                resultField.clear();
-                messageLabel.setText("Please enter a valid number.");
+                statusLabel.setText(
+                        "Please enter a valid conversion rate."
+                );
 
-            } catch (IllegalArgumentException e) {
-                resultField.clear();
-                messageLabel.setText(e.getMessage());
-
-            } catch (SQLException e) {
-                resultField.clear();
-                messageLabel.setText(
-                        "Database error: Could not retrieve exchange rates."
+            } catch (Exception e) {
+                statusLabel.setText(
+                        "Could not save currency. Check the details and database."
                 );
             }
         });
 
-        GridPane grid = new GridPane();
-        grid.setPadding(new Insets(25));
-        grid.setHgap(12);
-        grid.setVgap(15);
+        VBox layout = new VBox(
+                12,
+                abbreviationField,
+                nameField,
+                rateField,
+                saveButton,
+                statusLabel
+        );
 
-        grid.add(title, 0, 0, 2, 1);
-        grid.add(amountLabel, 0, 1);
-        grid.add(amountField, 1, 1);
-        grid.add(fromLabel, 0, 2);
-        grid.add(fromCurrency, 1, 2);
-        grid.add(toLabel, 0, 3);
-        grid.add(toCurrency, 1, 3);
-        grid.add(resultLabel, 0, 4);
-        grid.add(resultField, 1, 4);
-        grid.add(convertButton, 1, 5);
-        grid.add(messageLabel, 0, 6, 2, 1);
+        layout.setAlignment(Pos.CENTER);
+        layout.setPadding(new Insets(20));
 
-        Scene scene = new Scene(grid, 450, 350);
+        addStage.setScene(new Scene(layout, 320, 280));
+        addStage.showAndWait();
 
-        stage.setTitle("Currency Converter");
-        stage.setScene(scene);
-        stage.setResizable(false);
-        stage.show();
+        loadCurrencies();
+    }
+
+    public void stop() {
+        try {
+            JpaUtil.close();
+        } catch (Throwable e) {
+            System.err.println("Could not close JPA: " + e.getMessage());
+        }
     }
 }

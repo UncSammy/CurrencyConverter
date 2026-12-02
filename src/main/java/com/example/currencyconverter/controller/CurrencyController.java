@@ -2,8 +2,9 @@
 package com.example.currencyconverter.controller;
 
 import com.example.currencyconverter.dao.CurrencyDao;
+import com.example.currencyconverter.entity.Currency;
 
-import java.sql.SQLException;
+import java.math.BigDecimal;
 import java.util.List;
 
 public class CurrencyController {
@@ -14,7 +15,7 @@ public class CurrencyController {
         currencyDao = new CurrencyDao();
     }
 
-    public List<String> getCurrencyAbbreviations() throws SQLException {
+    public List<String> getCurrencyAbbreviations() {
         return currencyDao.getAllCurrencyAbbreviations();
     }
 
@@ -22,7 +23,7 @@ public class CurrencyController {
             double amount,
             String fromCurrency,
             String toCurrency
-    ) throws SQLException {
+    ) {
 
         if (!Double.isFinite(amount) || amount <= 0) {
             throw new IllegalArgumentException(
@@ -48,5 +49,28 @@ public class CurrencyController {
         }
 
         return result;
+    }
+
+    public void addCurrency(String abbreviation, String name, BigDecimal conversionRate) {
+
+        if (abbreviation == null || !abbreviation.trim().matches("[A-Za-z]{3}")) {
+            throw new IllegalArgumentException("Abbreviation must contain exactly 3 letters.");
+        }
+
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Currency name is required.");
+        }
+
+        if (conversionRate == null || conversionRate.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Conversion rate must be greater than zero.");
+        }
+
+        Currency currency = new Currency(
+                abbreviation.trim().toUpperCase(),
+                name.trim(),
+                conversionRate
+        );
+
+        currencyDao.addCurrency(currency);
     }
 }
